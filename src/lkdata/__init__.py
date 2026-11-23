@@ -1,7 +1,12 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-from __future__ import absolute_import
-from .version import __version__  # noqa: E402, F401
+"""Copyright (c) 2026 TESS Science Support Center. All rights reserved.
+
+lkdata: Data classes for the lk3 ecosystem
+"""
+
+from __future__ import absolute_import, annotations
+from ._version import version as __version__
 from .datacube import DataCube, BoolCube, BitwiseCube  # noqa: F403, E402
 from .seriescollection import (
     DataSeriesCollection,
@@ -13,6 +18,7 @@ from .dataset import DataSet  # noqa: E402
 import os
 
 __all__ = [
+    "__version__",
     "DataCube",
     "DataSeriesCollection",
     "DataSeries",
