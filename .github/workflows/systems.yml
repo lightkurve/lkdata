@@ -20,7 +20,6 @@ on:
   pull_request:
 
 jobs:
-
   # Run unit tests on Linux
   pytest-linux:
     runs-on: ubuntu-latest
@@ -44,19 +43,19 @@ jobs:
             python-version: "3.13"
             pytest-command: poetry run pytest
     steps:
-    - uses: actions/checkout@v7
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v7
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install poetry
-        poetry install --with dev
-    - name: Test with ${{ matrix.pytest-command }}
-      run: |
-        ${{ matrix.pytest-command }}
+      - uses: actions/checkout@v7
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install poetry
+          poetry install --with dev
+      - name: Test with ${{ matrix.pytest-command }}
+        run: |
+          ${{ matrix.pytest-command }}
 
   # Run unit tests on Windows
   pytest-windows:
@@ -66,19 +65,19 @@ jobs:
         name: [3.9]
         python-version: [3.9]
     steps:
-    - uses: actions/checkout@v7
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v7
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install poetry
-        poetry install --with dev
-    - name: Test with pytest
-      run: |
-        poetry run pytest
+      - uses: actions/checkout@v7
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install poetry
+          poetry install --with dev
+      - name: Test with pytest
+        run: |
+          poetry run pytest
 
   # Run unit tests on Mac OSX
   pytest-osx:
@@ -87,16 +86,16 @@ jobs:
       matrix:
         python-version: [3.9]
     steps:
-    - uses: actions/checkout@v7
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v7
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install poetry
-        poetry install --with dev
-    - name: Test with pytest
-      run: |
-        poetry run pytest
+      - uses: actions/checkout@v7
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install poetry
+          poetry install --with dev
+      - name: Test with pytest
+        run: |
+          poetry run pytest

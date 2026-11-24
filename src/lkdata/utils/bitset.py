@@ -262,8 +262,7 @@ class BitSet(MutableSet, Hashable):
         if valset not in self:
             missing = valset - self.intersection(valset)
             raise KeyError(
-                f"{value} interpreted as {valset}, "
-                f"KeyError: {missing} not in {self}"
+                f"{value} interpreted as {valset}, KeyError: {missing} not in {self}"
             )
         else:
             self._set = self._set - valset

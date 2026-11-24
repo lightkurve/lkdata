@@ -1,4 +1,5 @@
 """Test Uncetainty"""
+
 import numpy as np
 from lkdata.utils.uncertainty import Uncertainty, from_variance_for_mean
 

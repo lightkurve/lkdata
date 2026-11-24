@@ -562,15 +562,15 @@ class IndexProcessorMixin:
             for i, val in enumerate(row_indices.values()):
                 if i == 0:
                     nrow = len(np.unique(val))
-                assert (
-                    len(np.unique(val)) == nrow
-                ), "Mismatch encountered in number of rows specified."
+                assert len(np.unique(val)) == nrow, (
+                    "Mismatch encountered in number of rows specified."
+                )
             for i, val in enumerate(col_indices.values()):
                 if i == 0:
                     ncol = len(np.unique(val))
-                assert (
-                    len(np.unique(val)) == ncol
-                ), "Mismatch encountered in number of columns specified."
+                assert len(np.unique(val)) == ncol, (
+                    "Mismatch encountered in number of columns specified."
+                )
 
         for key, val in row_indices.items():
             parsed_columns[key] = val
@@ -1025,7 +1025,6 @@ class MathMixin(IndexProcessorMixin):
 
 
 class StatsMixin(MathMixin):
-
     """Generic mixin class for statistical methods in lightkurve data objects.
 
 
