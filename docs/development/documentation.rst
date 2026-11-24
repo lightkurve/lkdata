@@ -20,9 +20,9 @@ Building documentation
     latest version of the documentation is available online at
     `lightkurve.github.io/lkdata/ <https://lightkurve.github.io/lkdata/>`_.
 
-Building the *lkdata* documentation requires `sphinx` and a few extra packages. We recommend using `poetry` to install the development dependencies::
+Building the *lkdata* documentation requires ``sphinx`` and a few extra packages. We recommend using ``uv`` to install the development dependencies::
 
-    $  poetry install
+    $  uv sync
 
 To make a clean directory for the docs use::
 
@@ -40,7 +40,7 @@ To view the documentation with live updates as you write:
 
     $ make serve
 
-This will start a local server. You can view the documentation in your browser at `http://localhost:8001`.
+This will start a local server. You can view the documentation in your browser at ``http://localhost:8001``.
 
 Stopping the Local Server
 

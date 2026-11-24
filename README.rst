@@ -98,7 +98,7 @@ the DataSet, such as binning or slicing, are applied to all associated
 Series, Frame, and Cube objects as appropriate. For example, you could
 bundle a group of DataSeries that each represent a single source of flux
 (simple aperture flux, corrected flux, background flux, etc) and
-simulataneously cutout a time range of interest. We will see more
+simultaneously cutout a time range of interest. We will see more
 applications for DataCubes in the examples throughout this notebook.
 
 Lightkurve; now more easy to develop
@@ -106,7 +106,7 @@ Lightkurve; now more easy to develop
 
 Developing for lightkurve now includes some new features:
 
-- pre-commit hooks. This is going to stop anyone from commiting anything
+- pre-commit hooks. This is going to stop anyone from committing anything
   to their branch that breaks our standards. That means linted,
   formatted code, well written markdown files, checking with mypy etc.
   This means it’s going to be harder (but not impossible) for you to

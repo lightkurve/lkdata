@@ -440,7 +440,7 @@ class Cube(
             """
 
     def _stats_post_process(self, result, **kwargs):
-        """Statistics post processer to format return data."""
+        """Statistics post processor to format return data."""
         axis = kwargs.pop("axis")
         uncertainty = kwargs.pop("uncertainty", None)
         if axis is None:
@@ -464,7 +464,7 @@ class Cube(
 
     @property
     def array(self):
-        """Numpy array representation with shape (ntime, nrow, ncol)"""
+        """numpy array representation with shape (ntime, nrow, ncol)"""
 
         return self.to_numpy().reshape(self.ntime, self.nrow, self.ncol)
 
@@ -486,7 +486,7 @@ class Cube(
 
         Note:  The rows referred
         to here correspond to the row spatial portion of the given data
-        rather than the tabular rows of the DataFrame (which correpsond
+        rather than the tabular rows of the DataFrame (which correspond
         to time indices).
         """
         if self._row_names is None:
@@ -694,7 +694,7 @@ class Cube(
     def get_single_frame(self, cadence: int) -> pd.DataFrame:
         """Create a stylized single cadence frame of a datacube
 
-        This is distinct from to_seriescollection() and from retreiving a single
+        This is distinct from to_seriescollection() and from retrieving a single
         cadence of a DataCube. The former returns a pandas DataFrame with all
         pixels along the column axis and all cadences along the index axis.
         The latter returns a DataCube with a single cadence, time information
@@ -739,7 +739,9 @@ class Cube(
         out = Styler(df)
         if "label" in kwargs:
             out = out.set_caption(kwargs.pop("label"))
-        if self._stats_type == "error" or all(out.data.dtypes == float):
+        if self._stats_type == "error" or all(
+            [isinstance(dt, float) for dt in out.data.dtypes]
+        ):
             out = out.format(precision=3)
         else:
             out = out.format(precision=0, thousands=",")

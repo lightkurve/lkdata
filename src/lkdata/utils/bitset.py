@@ -216,7 +216,7 @@ class BitSet(MutableSet, Hashable):
         self._set.update(valset)
 
     def bin(self):
-        """Return binary represenation"""
+        """Return binary representation"""
         return bin(int(self))
 
     @staticmethod

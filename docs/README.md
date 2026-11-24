@@ -6,8 +6,8 @@ project's documentation.
 
 ## Writing Style
 
-- **Docstring Format**: We use the Numpy docstring format. Refer to the
-  [Numpy Documentation Guide](https://numpydoc.readthedocs.io/en/latest/format.html)
+- **Docstring Format**: We use the numpy docstring format. Refer to the
+  [numpy Documentation Guide](https://numpydoc.readthedocs.io/en/latest/format.html)
   for details.
 - **Narrative Documentation**: Follow the
   [Astropy Documentation Style Guide](https://docs.astropy.org/en/stable/development/style-guide.html#style-guide).
@@ -79,9 +79,9 @@ To add a new page:
 
 ## Writing Style and Conventions
 
-### Numpy Docstring Format Example
+### numpy Docstring Format Example
 
-When documenting Python functions, classes, and methods, we follow the Numpy
+When documenting Python functions, classes, and methods, we follow the numpy
 docstring format. Here's an example:
 
 ```python
@@ -108,7 +108,7 @@ def example_function(param1, param2):
 
 ### Adding a New Target Project
 
-To link to other projects' documentation, like Numpy, add the following to your
+To link to other projects' documentation, like numpy, add the following to your
 `conf.py` under `intersphinx_mapping`:
 
 ```python
@@ -121,7 +121,7 @@ intersphinx_mapping = {
 
 ### Examples of Intersphinx References
 
-- Referencing the Numpy documentation:
+- Referencing the numpy documentation:
 
   ```rst
   See :ref:`numpy:reference/arrays.ndarray` for details on NumPy arrays.

@@ -114,7 +114,7 @@ class Series(
 
     @property
     def array(self):
-        """Numpy array representation"""
+        """numpy array representation"""
         return self._array
 
     def describe_series(self, **printoptions):  # pragma: no cover
@@ -164,7 +164,7 @@ class Series(
         return cls(data.to_numpy(), index=data.index, **kwargs)
 
     def _stats_post_process(self, result, **kwargs):
-        """Statistics post processer to format return data."""
+        """Statistics post processor to format return data."""
         uncertainty = kwargs.pop("uncertainty", None)
         if uncertainty:
             return result, uncertainty

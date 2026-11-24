@@ -28,7 +28,7 @@ collapse_to_variance_mapping = {
 
 
 def _move_preserved_axes_first(arr, preserve_axes):
-    # When collapsing an ND array and preserving M axes, move the
+    # When collapsing an NDarray and preserving M axes, move the
     # preserved axes to the first M axes of the output. For example,
     # if arr.shape == (6, 5, 4, 3, 2) and we're preserving axes (1, 2),
     # then the output should have shape (20, 6, 3, 2). Axes 1 and 2 have
@@ -348,7 +348,7 @@ class _VariancePropagationMixin:
         Parameters
         ----------
         numpy_op : function
-            Numpy operation like `np.sum` or `np.max` to use in the collapse
+            numpy operation like `np.sum` or `np.max` to use in the collapse
 
         subtract : bool, optional
             If ``True``, propagate for subtraction, otherwise propagate for
@@ -415,7 +415,7 @@ class _VariancePropagationMixin:
             ind = arg_extremum(np.asanyarray(self.parent_nddata).ravel())
             return self.array.ravel()[ind]
 
-        # collapse an ND array over arbitrary dimensions:
+        # collapse an NDarray over arbitrary dimensions:
         preserve_axes = [ax for ax in all_axes if ax not in axis]
         meas = _move_preserved_axes_first(self.parent_nddata, preserve_axes)
         err = _move_preserved_axes_first(self.array, preserve_axes)

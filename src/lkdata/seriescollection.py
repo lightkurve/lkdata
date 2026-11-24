@@ -142,7 +142,7 @@ class SeriesCollection(
 
     @property
     def array(self):
-        """Numpy array representation with shape (ntime, nseries)"""
+        """numpy array representation with shape (ntime, nseries)"""
         return self.to_numpy().reshape(self.ntime, self.nseries)
 
     def describe_collection(self, **printoptions):  # pragma: no cover

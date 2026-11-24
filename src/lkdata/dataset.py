@@ -578,7 +578,7 @@ class DataSet:
 
     @__getitem__.register
     def _(self, key: str):
-        """Like a dictionary retreival."""
+        """Like a dictionary retrieval."""
         if key in self.contents:
             return self.contents[key]
         else:

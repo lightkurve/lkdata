@@ -355,7 +355,7 @@ class IndexProcessorMixin:
         types and converts them into a standardized dictionary format.
 
         The standard for row and column arrays is to provide an array of
-        size nrow and ncol respectively, definining the row and column
+        size nrow and ncol respectively, defining the row and column
         indices.
 
         I.e. for a 3x4 image, a possible scenario is that
@@ -363,7 +363,7 @@ class IndexProcessorMixin:
         and col = [1, 2, 3, 4].
         In the DataFrame, this must be organized such that each column
         corresponds to one of the coordinates. So row and col must be
-        flattend to
+        flattened to
         row = [1, 1, 1, 1, 2, 2, ...,  3, 3]
         and col = [1, 2, 3, 4, 1, 2, ..., 3, 4]
         so that series[0] is [1, 1], series[2] is [1, 2], ...,
@@ -507,7 +507,7 @@ class IndexProcessorMixin:
             interpreted as continuous.
             If not continuous, the arrays given in row and col indices should
             correspond to coordinates by pixel.
-            For DataCubes, the region must be continous. For DataFrames, it is
+            For DataCubes, the region must be continuous. For DataFrames, it is
             assumed that the region is non-contiguous, by default False.
         nseries : int, default 0
            The number of series, by default 0.
@@ -779,13 +779,11 @@ class MathMixin(IndexProcessorMixin):
         # if data and uncertainty are ever used ...)
         kwds2 = {"data": {}, "uncertainty": {}}
         for i, kwd in kwargs.items():
-            splitted = i.split("_", 1)
+            split = i.split("_", 1)
             try:
-                kwds2[splitted[0]][splitted[1]] = kwd
+                kwds2[split[0]][split[1]] = kwd
             except KeyError as exc:
-                raise KeyError(
-                    f"Unknown prefix {splitted[0]} for parameter {i}"
-                ) from exc
+                raise KeyError(f"Unknown prefix {split[0]} for parameter {i}") from exc
 
         kwargs = {}
 
@@ -969,7 +967,7 @@ class MathMixin(IndexProcessorMixin):
 
     @property
     def array(self):
-        """Numpy array representation
+        """numpy array representation
 
         Cubes have shape (ntime, nrow, ncol)
         SeriesCollections have shape (ntime, nseries)
