@@ -234,6 +234,8 @@ class Cube(
     def __setitem__(self, key, value):
         if isinstance(key, (int, slice, tuple, list)):
             self.iloc[self._get_iloc_key(key)] = value
+        elif isinstance(key, str):
+            pd.DataFrame.__setitem__(self, tuple([key]) * self.columns.nlevels, value)
         else:
             pd.DataFrame.__setitem__(self, key, value)
 

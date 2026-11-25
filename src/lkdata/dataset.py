@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from copy import deepcopy
 from dataclasses import dataclass
 from functools import singledispatchmethod
-from typing import Dict, Union, Type, Any, Optional
+from typing import Dict, Union, Type, Any, Optional, Callable
 from warnings import warn
 
 import numpy as np
@@ -21,12 +21,12 @@ from .seriescollection import (
 from .dataseries import Series, DataSeries, BoolSeries, BitwiseSeries
 from .mixins import IndexProcessorMixin
 
-LkDataTypes = Union[DataCube, DataSeriesCollection, DataSeries]
-LkBoolTypes = Union[BoolCube, BoolSeriesCollection, BoolSeries]
-LkBitwiseTypes = Union[BitwiseCube, BitwiseSeriesCollection, BitwiseSeries]
-LkTypes = Union[LkDataTypes, LkBoolTypes, LkBitwiseTypes]
+LkDataTypes = DataCube | DataSeriesCollection | DataSeries
+LkBoolTypes = BoolCube | BoolSeriesCollection | BoolSeries
+LkBitwiseTypes = BitwiseCube | BitwiseSeriesCollection | BitwiseSeries
+LkTypes = LkDataTypes | LkBoolTypes | LkBitwiseTypes
 
-CLS_STRINGS = {
+CLS_STRINGS: dict[Any, str] = {
     DataCube: "DataCube",
     BoolCube: "BoolCube",
     BitwiseCube: "BitwiseCube",
@@ -70,20 +70,21 @@ class DataProcessorMixin(ABC):
         "cubes": {"ntime", "nrow", "ncol", "index", "columns"},
         "seriescollections_series": {"ntime", "index"},
     }
+    kwargs: dict[str, Any]
 
     @property
     @abstractmethod
-    def _cube(self):
+    def _cube(self) -> Callable:
         pass
 
     @property
     @abstractmethod
-    def _seriescollection(self):
+    def _seriescollection(self) -> Callable:
         pass
 
     @property
     @abstractmethod
-    def _series(self):
+    def _series(self) -> Callable:
         pass
 
     def _check_attrs(self, data_product: LkTypes, name=""):
@@ -166,14 +167,18 @@ class DataProcessorMixin(ABC):
 
     def _build_data_product(self, data_arr: Iterable):
         """Constructs the appropriate data product from the input array."""
-        data_arr = np.asarray(data_arr)
-        data_classes = {3: self._cube, 2: self._seriescollection, 1: self._series}
+        _data_arr: np.ndarray = np.asarray(data_arr)
+        data_classes: dict[int, Callable] = {
+            3: self._cube,
+            2: self._seriescollection,
+            1: self._series,
+        }
         try:
-            obj_class = data_classes.get(data_arr.ndim)
+            obj_class: Callable = data_classes[_data_arr.ndim]
         except KeyError as err:
             raise ValueError(
                 f"""
-            The dimensions of given data ({data_arr.ndim=}) are not
+            The dimensions of given data ({_data_arr.ndim=}) are not
             interpretable as a Cube, SeriesCollection, or Series.
             If giving multiple data products, provide input as a
             dictionary and use the `update` method.
@@ -181,7 +186,7 @@ class DataProcessorMixin(ABC):
             ) from err
 
         kwargs = deepcopy(self.kwargs)
-        if data_arr.ndim in [1, 2]:
+        if _data_arr.ndim in [1, 2]:
             # The following kwargs are assumed to be for building cubes when
             # initializing a DataSet and are ignored if a DataSet is built
             # with generic iterables
@@ -191,12 +196,12 @@ class DataProcessorMixin(ABC):
             kwargs.pop("row_indices", None)
             kwargs.pop("col_indices", None)
 
-        data_product = obj_class(data_arr, **kwargs)
+        data_product = obj_class(_data_arr, **kwargs)
         self._check_attrs(data_product)
         return data_product
 
     @singledispatchmethod
-    def process_input(self, input_data) -> LkTypes:
+    def process_input(self, input_data):
         """
         Process the input data and convert it to the appropriate data product.
 
@@ -288,7 +293,7 @@ class ProductBundle(dict, DataProcessorMixin):
         if (index is not None) or (time_indices is not None) or (ntime != 0):
             index = IndexProcessorMixin.parse_index(index, time_indices, ntime)
             self.index = index
-        self._data_types = dict()
+        self._data_types: dict[str, Any] = dict()
         if input_data is not None:
             input_data = self._unpack_input(input_data)
             self.update(input_data)
@@ -484,7 +489,7 @@ class BitwiseProducts(ProductBundle):
 
 
 class AttrsHolder(dict):
-    _parent = None
+    _parent: Any = None
 
     def __init__(self, input, parent):
         self._parent = parent
@@ -511,12 +516,12 @@ class DataSet:
 
     """
 
+    _index: pd.Index
     _meta: dict[str, Any]
-    _index: Optional[pd.MultiIndex] = None
     _ntime: int = 0
-    _data_products = None
-    _bool_products = None
-    _bitwise_products = None
+    _data_products: DataProducts | None = None
+    _bool_products: BoolProducts | None = None
+    _bitwise_products: BitwiseProducts | None = None
 
     def __init__(
         self,
@@ -560,13 +565,13 @@ class DataSet:
         for k, v in kwargs.items():
             self._attrs[k] = v
 
-        self.data_products = DataProducts(
+        self._data_products = DataProducts(
             data_products, index=index, time_indices=time_indices, **kwargs
         )
-        self.bool_products = BoolProducts(
+        self._bool_products = BoolProducts(
             bool_products, index=index, time_indices=time_indices, **kwargs
         )
-        self.bitwise_products = BitwiseProducts(
+        self._bitwise_products = BitwiseProducts(
             bitwise_products, index=index, time_indices=time_indices, **kwargs
         )
 
@@ -621,20 +626,29 @@ class DataSet:
 
         returns a new DataSet with the time slice
         """
-        new_data = {}
-        for data_key, data in self.data_products.items():
-            new_data[data_key] = data[key]
-        new_data = DataProducts(new_data, self.data_products.index[key])
+        if self.data_products:
+            new_data = {}
+            for data_key, data in self.data_products.items():
+                new_data[data_key] = data[key]
+            new_data = DataProducts(new_data, self.data_products.index[key])
+        else:
+            new_data = self.data_products
 
-        new_bool = {}
-        for bool_key, bool_data in self.bool_products.items():
-            new_bool[bool_key] = bool_data[key]
-        new_bool = BoolProducts(new_bool, self.bitwise_products.index[key])
+        if self.bool_products:
+            new_bool = {}
+            for bool_key, bool_data in self.bool_products.items():
+                new_bool[bool_key] = bool_data[key]
+            new_bool = BoolProducts(new_bool, self.bitwise_products.index[key])
+        else:
+            new_bool = self.bool_products
 
-        new_bit = {}
-        for bit_key, bit_data in self.bitwise_products.items():
-            new_bit[bit_key] = bit_data[key]
-        new_bit = BitwiseProducts(new_bit, self.bitwise_products.index[key])
+        if self.bitwise_products:
+            new_bit = {}
+            for bit_key, bit_data in self.bitwise_products.items():
+                new_bit[bit_key] = bit_data[key]
+            new_bit = BitwiseProducts(new_bit, self.bitwise_products.index[key])
+        else:
+            new_bit = self.bitwise_products
 
         return self._build_instance(
             newdata=new_data, newbools=new_bool, newbits=new_bit
@@ -701,7 +715,7 @@ class DataSet:
             new_data, newbools=new_bool, newbits=new_bit, **new_kwargs
         )
 
-    def __setitem__(self, key, val):
+    def __setitem__(self, key: str, val: Any):
         if isinstance(val, LkDataTypes.__args__):
             self.data_products[key] = val
         elif isinstance(val, LkBoolTypes.__args__):
@@ -864,7 +878,9 @@ class DataSet:
         return cubes
 
     @property
-    def data_products(self) -> Union[DataProducts, None]:
+    def data_products(self) -> DataProducts:
+        if not self._data_products:
+            self._data_products = DataProducts()
         return self._data_products
 
     @data_products.setter
@@ -872,7 +888,9 @@ class DataSet:
         self._data_products = val
 
     @property
-    def bool_products(self) -> Union[BoolProducts, None]:
+    def bool_products(self) -> BoolProducts:
+        if not self._bool_products:
+            self._bool_products = BoolProducts()
         return self._bool_products
 
     @bool_products.setter
@@ -880,7 +898,9 @@ class DataSet:
         self._bool_products = val
 
     @property
-    def bitwise_products(self) -> Union[BitwiseProducts, None]:
+    def bitwise_products(self) -> BitwiseProducts:
+        if not self._bitwise_products:
+            self._bitwise_products = BitwiseProducts()
         return self._bitwise_products
 
     @bitwise_products.setter
@@ -905,11 +925,11 @@ class DataSet:
         return seriescollections
 
     @property
-    def index(self) -> pd.MultiIndex:
+    def index(self) -> pd.Index:
         return self._index
 
     @index.setter
-    def index(self, val: pd.MultiIndex):
+    def index(self, val: pd.Index):
         self._attr_override("index", val)
         self._index = val
         self._ntime = len(val)
@@ -939,7 +959,7 @@ class DataSet:
     @property
     def contents(self) -> dict:
         """All contained lkdata objects"""
-        contents = {}
+        contents: dict[Any, Any] = {}
         contents.update(self.data_products)
         contents.update(self.bool_products)
         contents.update(self.bitwise_products)
@@ -980,7 +1000,7 @@ class DataSet:
     def fold(
         self,
         period: float,
-        t0: float = None,
+        t0: float | None = None,
         level: Union[int, str] = -1,
         inplace: bool = False,
         label: str = "phase",
@@ -1005,7 +1025,7 @@ class DataSet:
         phase = time % period / period
         indices = index.to_frame()
         indices[label] = phase
-        indices.set_index(label, append=True, inplace=True)
+        indices = indices.set_index(label, append=True)
 
         if inplace:
             newbatch = self

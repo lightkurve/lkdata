@@ -1943,7 +1943,7 @@ class ConvenienceMixins:
             Returns an object of the same type given.
         """
         indices = self._fold_index(period, t0, level, label)
-        indices.set_index(label, append=True, inplace=True)
+        indices = indices.set_index(label, append=True)
         if inplace:
             new_data_obj = self
         else:
