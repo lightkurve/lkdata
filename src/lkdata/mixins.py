@@ -478,9 +478,9 @@ class IndexProcessorMixin:
 
     def parse_columns(
         self,
-        columns: pd.MultiIndex = None,
-        row_indices: dict = None,
-        col_indices: dict = None,
+        columns: pd.Index | None = None,
+        row_indices: dict | None = None,
+        col_indices: dict | None = None,
         nrow: int = 0,
         ncol: int = 0,
         continuous=False,
@@ -490,7 +490,7 @@ class IndexProcessorMixin:
 
         Parameters
         ----------
-        columns : pd.MultiIndex, optional
+        columns : pd.Index, optional
             An existing columns instance, easiest to deal with, by default None
         row_indices : dict, optional
             A dictionary of row arrays, by default None
@@ -588,8 +588,8 @@ class IndexProcessorMixin:
         columns = parsed_columns.set_index(
             ["series", *row_indices.keys(), *col_indices.keys()]
         ).index
-        self._row_names = list(row_indices.keys())
-        self._col_names = list(col_indices.keys())
+        self._row_names: list[str] | None = list(row_indices.keys())
+        self._col_names: list[str] | None = list(col_indices.keys())
         return columns, nrow, ncol
 
     def sort_index(self, *args, **kwargs):
