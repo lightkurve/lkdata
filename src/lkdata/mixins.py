@@ -5,7 +5,18 @@ from copy import deepcopy
 from itertools import combinations
 from numpy.typing import ArrayLike
 from textwrap import dedent
-from typing import Iterable, Union, Tuple, Callable, Optional
+from typing import (
+    Any,
+    Callable,
+    Iterable,
+    Literal,
+    Optional,
+    Protocol,
+    Self,
+    Tuple,
+    Union,
+    overload,
+)
 from warnings import warn
 from .utils.uncertainty import NDUncertainty, Uncertainty
 from .utils.bitset import BitSet
@@ -52,6 +63,194 @@ STATS_METHOD_NAMES = [
 
 CUM_METHOD_NAMES = ["cumsum", "cummin", "cummax", "cumprod"]
 
+_NewData = Union[list, np.ndarray, dict[str, Iterable]]
+"""Data from which a new lkdata object can be built."""
+
+_StatsResult = Union[
+    float,
+    np.ndarray,
+    pd.DataFrame,
+    pd.Series,
+    tuple[Union[float, np.ndarray], Union[np.ndarray, Uncertainty]],
+]
+"""The possible results of a statistical method after post-processing."""
+
+
+class _ILocIndexer(Protocol):
+    """Positional row selection as provided by the ``iloc`` of pandas objects."""
+
+    def __getitem__(self, key: np.ndarray, /) -> Union[pd.DataFrame, pd.Series]: ...
+
+
+class _LKHost(Protocol):
+    """What the mixins in this module expect of the class they are mixed into.
+
+    The mixins are never used on their own. They are combined with a pandas
+    based class (a `Series` or a `Cube`) which provides the attributes and
+    methods declared here. Annotating ``self`` with this protocol in the mixin
+    methods lets the type checker verify their use without the mixins
+    inheriting from pandas themselves.
+    """
+
+    def __init__(self, data: _NewData, **kwargs: Any) -> None: ...
+
+    @property
+    def _pd_class(self) -> type: ...
+
+    @property
+    def _metadata(self) -> list[str]: ...
+
+    @property
+    def index(self) -> pd.Index: ...
+
+    @property
+    def iloc(self) -> _ILocIndexer: ...
+
+    @property
+    def shape(self) -> tuple[int, ...]: ...
+
+    @property
+    def ntime(self) -> int: ...
+
+    @property
+    def user_keywords(self) -> list[str]: ...
+
+    @property
+    def user_kwargs(self) -> dict[str, Any]: ...
+
+    @property
+    def ds_agg_func(self) -> Union[str, Callable[..., Any]]: ...
+
+    @property
+    def array(self) -> np.ndarray: ...
+
+    @property
+    def uncertainty(self) -> Uncertainty: ...
+
+    @uncertainty.setter
+    def uncertainty(
+        self, value: Union[Uncertainty, np.ndarray, float, None]
+    ) -> None: ...
+
+    @property
+    def units(self) -> Any: ...
+
+    @units.setter
+    def units(self, value: Any) -> None: ...
+
+    @classmethod
+    def from_pandas(
+        cls, data: Union[pd.DataFrame, pd.Series], **kwargs: Any
+    ) -> Self: ...
+
+    def to_numpy(self) -> np.ndarray: ...
+
+    def _build_instance(self, new: _NewData, **kwargs: Any) -> Self: ...
+
+    def _fold_index(
+        self, period: float, t0: Optional[float], level: Union[int, str], label: str
+    ) -> pd.DataFrame: ...
+
+    def _get_math_kwargs(self) -> dict[str, Any]: ...
+
+    def _include_convenience_index(self) -> None: ...
+
+    def _include_convenience_columns(self) -> None: ...
+
+    def _process_math_val(self, val: Any) -> Any: ...
+
+    def _stats_post_process(self, result: Any, **kwargs: Any) -> _StatsResult: ...
+
+    def _prepare_then_do_arithmetic(
+        self, operation: Callable, operand: Any
+    ) -> Self: ...
+
+    def _arithmetic(
+        self,
+        operation: Callable,
+        operand: Any,
+        propagate_uncertainties: Optional[bool] = True,
+        uncertainty_correlation: Any = 0,
+        **kwargs: Any,
+    ) -> tuple[np.ndarray, dict[str, Any]]: ...
+
+    def _arithmetic_data(
+        self, operation: Callable, operand: Any, **kwargs: Any
+    ) -> np.ndarray: ...
+
+    def _arithmetic_uncertainty(
+        self,
+        operation: Callable,
+        operand: Any,
+        result: Any,
+        correlation: Any,
+        **kwds: Any,
+    ) -> Optional[Uncertainty]: ...
+
+    def _create_cum_method(self, method_name: str) -> Callable: ...
+
+    def _create_stats_method(self, method_name: str) -> Callable: ...
+
+    def __setitem__(self, key: np.ndarray, value: float) -> None: ...
+
+    @overload
+    def bin(
+        self,
+        bins: ArrayLike,
+        level: Union[int, str],
+        agg_func: Union[str, Callable, None] = None,
+        uncertainty_agg_func: Union[str, Callable, None] = None,
+        counts: Literal[False] = False,
+        index_agg_func: str = "mean",
+        **agg_kwargs: Any,
+    ) -> Self: ...
+
+    @overload
+    def bin(
+        self,
+        bins: ArrayLike,
+        level: Union[int, str],
+        agg_func: Union[str, Callable, None] = None,
+        uncertainty_agg_func: Union[str, Callable, None] = None,
+        *,
+        counts: Literal[True],
+        index_agg_func: str = "mean",
+        **agg_kwargs: Any,
+    ) -> tuple[Self, np.ndarray]: ...
+
+
+class _BoolHost(_LKHost, Protocol):
+    """Additional expectations of the boolean mixin, whose operators call each other."""
+
+    def __add__(self, val: Any) -> Self: ...
+
+
+class _LKCubeHost(_LKHost, Protocol):
+    """Additional expectations of mixin methods which only make sense for Cubes."""
+
+    _nrow: int
+    _ncol: int
+
+    @property
+    def nrow(self) -> int: ...
+
+    @property
+    def ncol(self) -> int: ...
+
+    @property
+    def row_names(self) -> list[str]: ...
+
+    @property
+    def col_names(self) -> list[str]: ...
+
+    @property
+    def columns(self) -> pd.Index: ...
+
+    @property
+    def T(self) -> pd.DataFrame: ...
+
+    def fillna(self, *args: Any, **kwargs: Any) -> pd.DataFrame: ...
+
 
 class IndexProcessorMixin:
     """A mixin class that provides methods for processing and manipulating index-related operations.
@@ -76,7 +275,7 @@ class IndexProcessorMixin:
     `columns`, and pandas-style indexing operations.
     """
 
-    def _fold_index(self, period, t0, level, label):
+    def _fold_index(self: _LKHost, period, t0, level, label):
         index = deepcopy(self.index)
         if len(self.index.names) == 1:
             # Cadence is typically level 0 and datetimes levels 1+
@@ -165,7 +364,7 @@ class IndexProcessorMixin:
         new_index = new_index_left.set_index(index_names).index
         return new_index
 
-    def droplevel(self, level, axis=0):
+    def droplevel(self: _LKHost, level, axis=0):
         # pylint: disable:overridden-final-method
         """Drop a level from the index, dropping columns this way is disabled
 
@@ -200,9 +399,9 @@ class IndexProcessorMixin:
             raise NotImplementedError(
                 "Dropping column indices is not currently supported."
             )
-        pdframe = super(self._pd_class, self).droplevel(level, axis)
+        pdframe = getattr(super(self._pd_class, self), "droplevel")(level, axis)
 
-        if hasattr(self, "ncol"):
+        if hasattr(self, "ncol") and hasattr(self, "nrow"):
             return self.from_pandas(
                 pdframe,
                 nrow=self.nrow,
@@ -592,7 +791,7 @@ class IndexProcessorMixin:
         self._col_names: list[str] | None = list(col_indices.keys())
         return columns, nrow, ncol
 
-    def sort_index(self, *args, **kwargs):
+    def sort_index(self: _LKCubeHost, *args, **kwargs):
         """Sort the index of the data structure.
 
         This method wraps pandas' sort_index method and extends it to handle
@@ -629,7 +828,7 @@ class IndexProcessorMixin:
 
         inplace = kwargs.pop("inplace", False)
         level = kwargs.get("level", None)
-        pdobj = super(self._pd_class, self).sort_index(*args, **kwargs)
+        pdobj = getattr(super(self._pd_class, self), "sort_index")(*args, **kwargs)
         sort_inds = np.argsort(self.index.get_level_values(level))
 
         if hasattr(pdobj, "columns"):
@@ -658,7 +857,7 @@ class IndexProcessorMixin:
             else:
                 init_kwds["uncertainty"] = uncertainty_array
         if inplace:
-            super(self._pd_class, self).__init__(pdobj)
+            getattr(super(self._pd_class, self), "__init__")(pdobj)
             self._include_convenience_index()
             if hasattr(self, "columns"):
                 self._include_convenience_columns()
@@ -681,15 +880,15 @@ class MathMixin(IndexProcessorMixin):
     _uncertainty = None
     _units = ""
 
-    def __add__(self, other):
+    def __add__(self: _LKHost, other):
         result = self._prepare_then_do_arithmetic(np.add, other)
         return result
 
-    def __mod__(self, val):
+    def __mod__(self: _LKHost, val):
         result = self._prepare_then_do_arithmetic(np.mod, val)
         return result
 
-    def __mul__(self, other):
+    def __mul__(self: _LKHost, other):
         if hasattr(other, "bases"):
             # Handle astropy.units
             copy = deepcopy(self)
@@ -702,15 +901,15 @@ class MathMixin(IndexProcessorMixin):
             result.uncertainty.array = np.multiply(result.uncertainty.array, other)
         return result
 
-    def __pow__(self, val):
+    def __pow__(self: _LKHost, val):
         result = self._prepare_then_do_arithmetic(np.power, val)
         return result
 
-    def __sub__(self, other):
+    def __sub__(self: _LKHost, other):
         result = self._prepare_then_do_arithmetic(np.subtract, other)
         return result
 
-    def __truediv__(self, other):
+    def __truediv__(self: _LKHost, other):
         if hasattr(other, "bases"):
             # Handle astropy.units
             copy = deepcopy(self)
@@ -724,7 +923,7 @@ class MathMixin(IndexProcessorMixin):
         return result
 
     def _arithmetic(
-        self,
+        self: _LKHost,
         operation,
         operand,
         propagate_uncertainties=True,
@@ -777,7 +976,7 @@ class MathMixin(IndexProcessorMixin):
         """
         # Find the appropriate keywords for the appropriate method (not sure
         # if data and uncertainty are ever used ...)
-        kwds2 = {"data": {}, "uncertainty": {}}
+        kwds2: dict[str, dict[str, Any]] = {"data": {}, "uncertainty": {}}
         for i, kwd in kwargs.items():
             split = i.split("_", 1)
             try:
@@ -811,7 +1010,7 @@ class MathMixin(IndexProcessorMixin):
 
         return result, kwargs
 
-    def _arithmetic_data(self, operation, operand, **kwargs) -> np.ndarray:
+    def _arithmetic_data(self: _LKHost, operation, operand, **kwargs) -> np.ndarray:
         """
         Calculate the resulting data.
 
@@ -837,7 +1036,9 @@ class MathMixin(IndexProcessorMixin):
             # Collapsing functions should operate on pd.DataFrame-like array
             return operation(self.to_numpy(), **kwargs)
 
-    def _arithmetic_uncertainty(self, operation, operand, result, correlation, **kwds):
+    def _arithmetic_uncertainty(
+        self: _LKHost, operation, operand, result, correlation, **kwds
+    ):
         """
         Calculate the resulting uncertainty.
 
@@ -926,7 +1127,7 @@ class MathMixin(IndexProcessorMixin):
                 operation, operand, result, correlation, axis=axis_kwarg
             )
 
-    def _prepare_then_do_arithmetic(self, operation, operand):
+    def _prepare_then_do_arithmetic(self: _LKHost, operation, operand):
         """Intermediate method called by public arithmetic (i.e. ``add``)
         before the processing method (``_arithmetic``) is invoked.
 
@@ -1044,7 +1245,7 @@ class StatsMixin(MathMixin):
     _stats_type = "data"
     ds_agg_func = "sum"
 
-    def _create_cum_method(self, method_name):
+    def _create_cum_method(self: _LKHost, method_name):
         def _method(*args, **kwargs):
             pandas_method = getattr(super(self._pd_class, self), method_name)
             new = pandas_method(*args, **kwargs)
@@ -1052,7 +1253,7 @@ class StatsMixin(MathMixin):
 
         return _method
 
-    def _create_stats_method(self, method_name):
+    def _create_stats_method(self: _LKHost, method_name):
         def _method(*args, **kwargs):
             axis = kwargs.pop("axis", None)
             np_method = getattr(np, method_name)
@@ -1065,14 +1266,13 @@ class StatsMixin(MathMixin):
                 np_method, operand=None, data_axis=axis, uncertainty_axis=axis, **kwargs
             )
             init_kwds.update(self._get_math_kwargs())
-            result = self._stats_post_process(result, axis=axis, **init_kwds)
-            return result
+            return self._stats_post_process(result, axis=axis, **init_kwds)
             # pandas_method = getattr(super(self._pd_class, self), method_name)
             # return self._stats_post_process(pandas_method(*args, **kwargs), axis=axis)
 
         return _method
 
-    def median(self, axis: Union[int, None] = None, **kwargs):
+    def median(self: _LKHost, axis: Union[int, None] = None, **kwargs):
         """
         Get the median of the data along the given axis.
 
@@ -1126,6 +1326,9 @@ class StatsMixin(MathMixin):
         )
         uncertainty_mean = init_kwds["uncertainty"]
 
+        if axis is None:
+            # Indexing the shape with None has always raised a TypeError here
+            raise TypeError("The median's uncertainty requires an integer axis.")
         N = self.shape[axis]
         # Efficiency of the variance of the median to the variance of the mean
         var_ratio = (np.pi * N) / (2 * (N - 1))
@@ -1134,7 +1337,7 @@ class StatsMixin(MathMixin):
         result = self._stats_post_process(result, axis=axis, **init_kwds)
         return result
 
-    def _set_stats_methods(self):
+    def _set_stats_methods(self: _LKHost):
         for method_name in STATS_METHOD_NAMES:
             setattr(self, method_name, self._create_stats_method(method_name))
         for method_name in CUM_METHOD_NAMES:
@@ -1150,7 +1353,7 @@ class BoolMixin(IndexProcessorMixin):
     _stats_type = "bool"
     ds_agg_func = np.logical_or.reduce
 
-    def __add__(self, val):
+    def __add__(self: _LKHost, val):
         if isinstance(val, type(self)):
             return self._build_instance(
                 np.logical_or(self.to_numpy(), val.to_numpy()),
@@ -1159,10 +1362,10 @@ class BoolMixin(IndexProcessorMixin):
         else:
             raise TypeError(f"Adding value type {type(val)} is not supported.")
 
-    def __sub__(self, val):
+    def __sub__(self: _BoolHost, val):
         return self.__add__(val)
 
-    def __mul__(self, val):
+    def __mul__(self: _BoolHost, val):
         return self.__add__(val)
 
 
@@ -1411,7 +1614,7 @@ class AggMixin:
         return bins
 
     def bin(
-        self,
+        self: _LKHost,
         bins: ArrayLike,
         level: Union[int, str],
         agg_func: Union[str, Callable, None] = None,
@@ -1522,7 +1725,7 @@ class AggMixin:
         return new_obj
 
     def downsample(
-        self,
+        self: _LKHost,
         nframes: int = 5,
         level: Union[int, str] = -1,
         index_agg_func="mean",
@@ -1573,6 +1776,7 @@ class AggMixin:
 
         # groupby these bin edges
         bins = AggMixin.get_bins(index, nframes, right=False)
+        agg_kwargs: dict[str, Any]
         if self.ds_agg_func == "sum":
             agg_kwargs = {"min_count": nframes}
         else:
@@ -1596,7 +1800,7 @@ class AggMixin:
         return binned
 
     def spatial_downsample(
-        self,
+        self: _LKCubeHost,
         factor: Union[int, Tuple[int, int]] = 2,
         col_factor=None,
         row_name=None,
@@ -1645,7 +1849,7 @@ class AggMixin:
                     "`factor` must be an integer or a tuple of (row_factor, col_factor)"
                 )
             )
-        round_array = self._set_precision(np.array)
+        round_array = AggMixin._set_precision(np.array)
 
         row_name = row_name or self.row_names[0]
         row = getattr(self, row_name)
@@ -1730,7 +1934,7 @@ class AggMixin:
         """Split pixels for super sampling"""
         pass
 
-    def spatial_aggregate(self, nrows, ncols):
+    def spatial_aggregate(self: _LKCubeHost, nrows, ncols):
         """Similar to spatial downsample, but specify desired dimensions
 
         TODO: This shouldn't be a mixin for lk products, it's Cube specific
@@ -1744,7 +1948,7 @@ class AggMixin:
         # Frames
         if len(data.shape) == 2:
             # Process values
-            expanded_data = self._expand_frame(data, nrows, ncols)
+            expanded_data = _expand_frame(data, nrows, ncols)
             dim1 = int(expanded_data.shape[0] / nrows)
             dim2 = int(expanded_data.shape[1] / ncols)
 
@@ -1853,7 +2057,7 @@ class AggMixin:
 class ConvenienceMixins:
     """Convenience mixins which add properties to lightkurve data objects as attributes."""
 
-    def _build_instance(self, new, **kwargs):
+    def _build_instance(self: _LKHost, new, **kwargs):
         """Build a new instance of the class
 
         Parameters
@@ -1870,7 +2074,7 @@ class ConvenienceMixins:
         all_kwargs.update(**kwargs)
         return self.__class__(new, **all_kwargs)
 
-    def _include_convenience_index(self):
+    def _include_convenience_index(self: _LKHost):
         INDEX_DICTS = {
             level if level is not None else "index": np.asarray(
                 self.index.get_level_values(level=level)
@@ -1882,7 +2086,7 @@ class ConvenienceMixins:
                 self._metadata.append(key)
                 setattr(self, key, index)
 
-    def _include_convenience_columns(self):
+    def _include_convenience_columns(self: _LKCubeHost):
         COLUMN_DICTS = {
             level if level is not None else "columns": np.asarray(
                 self.columns.get_level_values(level=level)
@@ -1894,11 +2098,11 @@ class ConvenienceMixins:
                 self._metadata.append(key)
                 setattr(self, key, index)
 
-    def fillna(self, *args, **kwargs):
+    def fillna(self: _LKHost, *args, **kwargs):
         """Overwrite pandas method to return lk object"""
         pandas_method = getattr(super(self._pd_class, self), "fillna")
         new = pandas_method(*args, **kwargs)
-        if hasattr(self, "ncol"):
+        if hasattr(self, "ncol") and hasattr(self, "nrow"):
             return self.from_pandas(
                 new,
                 nrow=self.nrow,
@@ -1912,9 +2116,9 @@ class ConvenienceMixins:
             )
 
     def fold(
-        self,
+        self: _LKHost,
         period: float,
-        t0: float = None,
+        t0: Optional[float] = None,
         level: Union[int, str] = 1,
         inplace: bool = False,
         label: str = "phase",
@@ -1955,11 +2159,11 @@ class ConvenienceMixins:
         return new_data_obj
 
     @property
-    def ntime(self):
+    def ntime(self: _LKHost):
         """Number of cadences in the data."""
         return self.shape[0]
 
     @property
-    def user_kwargs(self):
+    def user_kwargs(self: _LKHost):
         """Keywords passed by the user"""
         return {key: getattr(self, key, None) for key in self.user_keywords}

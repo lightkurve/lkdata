@@ -1,5 +1,7 @@
 """Classes and tools for working with collections of Series products."""
 
+from typing import Any
+
 import logging
 from abc import ABC
 from collections.abc import Iterable
@@ -26,7 +28,7 @@ class SeriesCollection(
     AggMixin,
     ConvenienceMixins,
     pd.DataFrame,
-):
+):  # ty: ignore[incompatible-method-override, lost-keyword-for-regular-parameter]
     """Abstract dataclass for frame-like data with time and multiple series"""
 
     _pd_class = pd.DataFrame
@@ -115,7 +117,7 @@ class SeriesCollection(
             init_kwds["uncertainty"] = self.uncertainty[key]
 
         if isinstance(key[1], slice):
-            series_index = np.arange(self.nseries)[key[1]]
+            series_index: Iterable[Any] = np.arange(self.nseries)[key[1]]
         elif isinstance(key[1], Iterable):
             series_index = key[1]
         elif isinstance(key[1], int):
