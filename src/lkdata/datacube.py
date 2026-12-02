@@ -2,7 +2,7 @@
 
 import logging
 from abc import ABC
-from typing import Union, List, Dict, Optional
+from typing import Union, List, Dict, Optional, Any
 import pandas as pd
 from pandas.io.formats.style import Styler
 import numpy as np
@@ -32,7 +32,7 @@ class Cube(
     AggMixin,
     ConvenienceMixins,
     pd.DataFrame,
-):
+):  # ty: ignore[incompatible-method-override, incompatible-property-override]
     """
     A three-dimensional data structure representing time series of two-dimensional spatial data.
 
@@ -109,11 +109,11 @@ class Cube(
     """
 
     _pd_class = pd.DataFrame
+    _user_keywords: list[str] | None = None
+    _row_names: list[str] | None = None
+    _col_names: list[str] | None = None
     _nrow: int = 0
     _ncol: int = 0
-    _row_names: Optional[List[str]] = None
-    _col_names: Optional[List[str]] = None
-    _user_kwargs: Optional[List[str]] = None
 
     def __init__(
         self,
@@ -126,7 +126,6 @@ class Cube(
         # Pandas DataFrame kwargs
         copy = kwargs.pop("copy", None)
         dtype = kwargs.pop("dtype", None)
-
         # Reserved names
         kwargs.pop("ntime", None)
         ntime = np.array(data).shape[0]
@@ -139,11 +138,12 @@ class Cube(
 
         # User defined properties, stored as custom attributes
         for key, val in kwargs.items():
-            self._user_kwargs.append(key)  # for building new products
+            self.user_keywords.append(key)  # for building new products
             self._metadata.append(key)  # for adding attrs to pandas DataFrame subclass
             setattr(self, key, val)
         data = self._preprocess_data(data)
         index = self.parse_index(index, time_indices, ntime)
+        self._row_names, self._col_names = [], []
         columns, self._nrow, self._ncol = self.parse_columns(
             columns, row_indices, col_indices, self.nrow, self.ncol, continuous=True
         )
@@ -156,7 +156,7 @@ class Cube(
         self._include_convenience_index()
         self._include_convenience_columns()
 
-    def __deepcopy__(self, *args, **kwargs):
+    def __deepcopy__(self, *args, **kwargs):  # ty: ignore[override-of-final-method]
         return self._build_instance(
             self.array, index=self.index, columns=self.columns, **self.user_kwargs
         )
@@ -190,7 +190,7 @@ class Cube(
             elif isinstance(k1, slice):
                 row, col = k1, slice(self.ncol + 1)
             elif np.ndim(k1) == 2:
-                row, col = np.where(k1)
+                row, col = np.where(np.array(k1))
             elif len(k1) == self.ncol * self.nrow:
                 if hasattr(self, "uncertainty") and self.uncertainty.array is not None:
                     init_kwds["uncertainty"] = self.uncertainty[key[0], k1]
@@ -371,7 +371,7 @@ class Cube(
             elif isinstance(k1, slice):
                 row, col = k1, slice(self.ncol + 1)
             elif np.ndim(k1) == 2:
-                row, col = np.where(k1)
+                row, col = np.where(np.array(k1))
             elif len(k1) == self.ncol * self.nrow:
                 return (time, k1)
             else:
@@ -382,7 +382,7 @@ class Cube(
                 row_cols = self._resolve_label_key(row) if _is_str_key(row) else None
                 col_cols = self._resolve_label_key(col) if _is_str_key(col) else None
                 if row_cols is not None and col_cols is not None:
-                    col_idx = np.intersect1d(row_cols, col_cols)
+                    col_idx: Any | None = np.intersect1d(row_cols, col_cols)
                 else:
                     col_idx = row_cols if row_cols is not None else col_cols
                 return (time, col_idx)
@@ -394,7 +394,7 @@ class Cube(
             return (time, int(series_index[0]))
         return (time, series_index)
 
-    def _preprocess_data(self, data):
+    def _preprocess_data(self, data: ArrayLike):
         data = np.array(data)
         log.info("data.ndim = %s, data.shape= %s", data.ndim, data.shape)
         if data.ndim == 2:
@@ -410,7 +410,7 @@ class Cube(
             self._ncol = data.shape[2]
             # self._set_dim("nrow", data.shape[1])
             # self._set_dim("ncol", data.shape[2])
-            data = np.hstack(data.transpose([1, 0, 2]))
+            data = np.hstack(list(data.transpose([1, 0, 2])))
         else:
             raise ValueError("""Dimension of given data not interpretable as a Cube""")
         return data
@@ -496,6 +496,12 @@ class Cube(
         return self._row_names
 
     @property
+    def user_keywords(self) -> list[str]:
+        if self._user_keywords is None:
+            self._user_keywords = []
+        return self._user_keywords
+
+    @property
     def ncol(self):
         """Number of distinct columns in the data
 
@@ -569,23 +575,23 @@ class Cube(
             print()
             print(f"Number of unique 'series': {len(self.series)}")
             print()
-            print("Row names: " + str(self._row_names))
-            for key in self._row_names:
+            print("Row names: " + str(self.row_names))
+            for key in self.row_names:
                 print(
                     f"  {key.ljust(max_name_len + 1)}:\t{getattr(self, key, 'Not Defined')}"
                 )
             print()
             print("Column names: " + str(self._col_names))
-            for key in self._col_names:
+            for key in self.col_names:
                 print(
                     f"  {key.ljust(max_name_len + 1)}:\t{getattr(self, key, 'Not Defined')}"
                 )
-            if len(self._user_kwargs) == 0:
+            if len(self.user_keywords) == 0:
                 return
             print()
             print("User defined attributes accessible via `object.key`")
             print("(displaying only unique values)")
-            for key in self._user_kwargs:
+            for key in self.user_keywords:
                 print(
                     f"  {key.ljust(max_name_len + 1)} {type(getattr(self, key, None))}\t:\t{getattr(self, key, 'Not defined')}"
                 )
@@ -594,8 +600,8 @@ class Cube(
     def from_pandas(
         cls,
         data: pd.DataFrame,
-        row_names: Optional[Union[str, list]] = None,
-        col_names: Optional[Union[str, list]] = None,
+        row_names: Optional[Union[str, list[str]]] = None,
+        col_names: Optional[Union[str, list[str]]] = None,
         nrow: Optional[int] = None,
         ncol: Optional[int] = None,
         **kwargs,
@@ -707,13 +713,13 @@ class Cube(
         """
         cadence = int(np.floor(cadence))
 
-        row = getattr(self, self._row_names[0])
-        col = getattr(self, self._col_names[0])
+        row = getattr(self, self.row_names[0])
+        col = getattr(self, self.col_names[0])
         df = pd.DataFrame(
             self.array[cadence],
-            index=pd.Series(row[:: self.ncol], name=self._row_names[0]),
+            index=pd.Series(row[:: self.ncol], name=self.row_names[0]),
             columns=pd.MultiIndex.from_product(
-                [[self._col_names[0]], pd.Series(col[: self.ncol])]
+                [[self.col_names[0]], pd.Series(col[: self.ncol])]
             ),
         )
         return df
@@ -738,15 +744,17 @@ class Cube(
         This method applies various styling options to the DataFrame,
         including background gradient, precision formatting, and table styles.
         """
-        out = Styler(df)
+        if self._stats_type == "error" or all(
+            [isinstance(dt, float) for dt in df.dtypes]
+        ):
+            precision = 3
+            thousands = None
+        else:
+            precision = 0
+            thousands = ","
+        out = Styler(df, precision=precision, thousands=thousands)
         if "label" in kwargs:
             out = out.set_caption(kwargs.pop("label"))
-        if self._stats_type == "error" or all(
-            [isinstance(dt, float) for dt in out.data.dtypes]
-        ):
-            out = out.format(precision=3)
-        else:
-            out = out.format(precision=0, thousands=",")
 
         vmin = kwargs.pop("vmin", df.min(axis=None))
         vmax = kwargs.pop("vmax", df.max(axis=None))
@@ -771,8 +779,8 @@ class Cube(
 
     def to_seriescollection(
         self,
-        row: Union[int, float, list, slice],
-        col: Union[int, float, list, slice],
+        row: Union[int, float, list[int | float], slice],
+        col: Union[int, float, list[int | float], slice],
         **kwargs,
     ):
         """Convert lkdata.Cube to lkdata.SeriesCollection with the given row and column.
@@ -804,7 +812,7 @@ class Cube(
 class DataCube(
     StatsMixin,
     Cube,
-):
+):  # ty: ignore[incompatible-method-override, lost-keyword-for-regular-parameter]
     """A Cube object which contains data with time and 2 spatial dimensions.
 
 
@@ -872,7 +880,6 @@ class DataCube(
         # For pandas DataFrames subclasses, new properties must
         # be included in the _metadata list
         self._metadata: List[str] = ["uncertainty"]
-        self._user_kwargs: List[str] = []
 
         super().__init__(
             data=data,
@@ -883,8 +890,9 @@ class DataCube(
         )
         self._array = self.to_numpy().reshape(self.ntime, self.nrow, self.ncol)
         self.uncertainty = uncertainty
-        if self.uncertainty.array is not None:
-            self.uncertainty = uncertainty.reshape(self.array.shape)
+        if getattr(uncertainty, "array", None) is not None:
+            unc_array: ArrayLike = getattr(uncertainty, "array", [])
+            self.uncertainty = np.array(unc_array).reshape(self.array.shape)
         self._set_stats_methods()
 
     def __repr__(self):
@@ -894,7 +902,7 @@ class DataCube(
 class BoolCube(
     BoolMixin,
     Cube,
-):
+):  # ty: ignore[incompatible-method-override, lost-keyword-for-regular-parameter]
     """A Cube object which contains boolean entries.
 
 
@@ -959,7 +967,6 @@ class BoolCube(
         # For pandas DataFrames subclasses, new properties must
         # be included in the _metadata list
         self._metadata: List[str] = []
-        self._user_kwargs: List[str] = []
         super().__init__(
             data, time_indices, row_indices, col_indices, dtype=bool, **kwargs
         )
@@ -968,7 +975,7 @@ class BoolCube(
         return f"⚫️⚪️ BoolCube {self.ntime, self.nrow, self.ncol}"
 
 
-class BitwiseCube(BitwiseMixin, Cube):
+class BitwiseCube(BitwiseMixin, Cube):  # ty: ignore[incompatible-method-override]
     """A Cube object which contains bitwise entries.
 
 
@@ -1065,7 +1072,6 @@ class BitwiseCube(BitwiseMixin, Cube):
         # be included in the _metadata list
         data = BitwiseMixin._set_data_type_to_bitset(data)
         self._metadata: List[str] = []
-        self._user_kwargs: List[str] = []
         kwargs.pop("dtype", None)
         if code_dict is None:
             code_dict = {}
@@ -1075,7 +1081,7 @@ class BitwiseCube(BitwiseMixin, Cube):
             data, time_indices, row_indices, col_indices, dtype=object, **kwargs
         )
         self.values_display = display_as
-        self._user_kwargs.append("values_display")
+        self.user_keywords.append("values_display")
 
     def __repr__(self):
         return f"📗 BitwiseCube {self.ntime, self.nrow, self.ncol}"

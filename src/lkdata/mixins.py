@@ -1962,4 +1962,4 @@ class ConvenienceMixins:
     @property
     def user_kwargs(self):
         """Keywords passed by the user"""
-        return {key: getattr(self, key, None) for key in self._user_kwargs}
+        return {key: getattr(self, key, None) for key in self.user_keywords}

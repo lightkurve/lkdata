@@ -2,7 +2,7 @@
 
 import logging
 from abc import ABC
-from typing import Dict, Iterable, List, Optional, Union, Any
+from typing import Dict, Iterable, List, Union, Any
 
 import numpy as np
 import pandas as pd
@@ -27,7 +27,7 @@ class Series(
     """Abstract pd.Series-like extension class."""
 
     _pd_class = pd.Series
-    _user_kwargs: Optional[List[str]] = None
+    _user_keywords: list[str] | None = None
 
     def __init__(
         self,
@@ -83,9 +83,8 @@ class Series(
                 data = [*data.values()]
 
         # User defined properties, stored as custom attributes
-        self._user_kwargs = self._user_kwargs or []
         for key, val in kwargs.items():
-            self._user_kwargs.append(key)
+            self.user_keywords.append(key)
             self._metadata.append(key)
             setattr(self, key, val)
 
@@ -116,6 +115,12 @@ class Series(
     def array(self):
         """numpy array representation"""
         return self._array
+
+    @property
+    def user_keywords(self) -> list[str]:
+        if self._user_keywords is None:
+            self._user_keywords = []
+        return self._user_keywords
 
     def describe_series(self, **printoptions):  # pragma: no cover
         """Print a description of the Series instance.
@@ -149,11 +154,11 @@ class Series(
                 print(
                     f"  {key.ljust(max_name_len + 1)}:\t{getattr(self, key, 'Not Defined')}"
                 )
-            if len(self._user_kwargs) == 0:
+            if len(self.user_keywords) == 0:
                 return
             print()
             print("User defined attributes accessible via `object.key`")
-            for key in self._user_kwargs:
+            for key in self.user_keywords:
                 print(
                     f"  {key.ljust(max_name_len + 1)} {type(getattr(self, key, None))}\t:\t{getattr(self, key, 'Not defined')}"
                 )
@@ -201,7 +206,6 @@ class DataSeries(StatsMixin, Series):
     ):
         self.units = getattr(data, "unit", kwargs.pop("units", ""))
         self._metadata: List[str] = ["uncertainty"]
-        self._user_kwargs: List[str] = []
         super().__init__(
             data,
             index=index,
@@ -235,7 +239,6 @@ class BoolSeries(
 
     def __init__(self, data, index=None, **kwargs):
         self._metadata: List[str] = []
-        self._user_kwargs: List[str] = []
         kwargs.pop("dtype", None)
         super().__init__(
             data,
@@ -290,7 +293,6 @@ class BitwiseSeries(BitwiseMixin, Series):
         # be included in the _metadata list
         data = BitwiseMixin._set_data_type_to_bitset(data)
         self._metadata: List[str] = []
-        self._user_kwargs: List[str] = []
         kwargs.pop("dtype", None)
         if code_dict is None:
             code_dict = {}
@@ -305,7 +307,7 @@ class BitwiseSeries(BitwiseMixin, Series):
             **kwargs,
         )
         self.values_display = display_as
-        self._user_kwargs.append("values_display")
+        self.user_keywords.append("values_display")
 
     def __repr__(self):
         return f"📗 BitwiseSeries {self.shape}"
