@@ -7,6 +7,8 @@ Copyright (c) 2011-2024, Astropy Developers
 All rights reserved.
 """
 
+from typing import Any
+
 import weakref
 from abc import ABCMeta, abstractmethod
 from copy import deepcopy
@@ -318,7 +320,7 @@ class NDUncertainty(metaclass=ABCMeta):  # pragma: no cover
         return None
 
     @abstractmethod
-    def _propagate_collapse(self, operation, axis):
+    def _propagate_collapse(self, numpy_operation, axis):
         return None
 
     def reshape(self, *args, **kwargs):
@@ -337,6 +339,9 @@ class _VariancePropagationMixin:
     propagation for variance-like uncertainties (standard deviation and inverse
     variance).
     """
+
+    array: np.ndarray
+    parent_nddata: Any
 
     def _propagate_collapse(self, numpy_operation, axis=None):
         """
@@ -701,6 +706,6 @@ class Uncertainty(_VariancePropagationMixin, NDUncertainty):
             from_variance=np.sqrt,
         )
 
-    def _propagate_collapse(self, numpy_operation, axis):
+    def _propagate_collapse(self, numpy_operation, axis=None):
         # defer to _VariancePropagationMixin
         return super()._propagate_collapse(numpy_operation, axis=axis)

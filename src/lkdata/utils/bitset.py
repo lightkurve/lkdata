@@ -250,7 +250,7 @@ class BitSet(MutableSet, Hashable):
     def discard(self, value):
         """Breakdown value to powers of 2, remove common elements"""
         valset = self.breakdown(value)
-        self._set = self._set - valset
+        self._set: set = self._set - valset
 
     def remove(self, value):
         """Breakdown value to powers of 2 and remove
