@@ -104,6 +104,11 @@ report.exclude_also = [
   '\.\.\.',
   'if typing.TYPE_CHECKING:',
 ]
+run.relative_files = true
+run.omit = [
+    "tests/*"
+]
+
 
 [tool.mypy]
 files = ["src", "tests"]
