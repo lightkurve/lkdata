@@ -63,7 +63,7 @@ code will be reflected right away, i.e., there is no need to re-install Lightkur
 after every change.
 
 To run code in the development environment, you will need to prefix every Python command with
-`poetry run`. For example:
+``poetry run``. For example:
 
 .. code-block:: bash
 

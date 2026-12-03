@@ -1,7 +1,7 @@
 Utilities
 =========
 
-This sub-package contains helpful utilities for `Lightkurve`.
+This sub-package contains helpful utilities for ``Lightkurve``.
 
 BitSet
 ------

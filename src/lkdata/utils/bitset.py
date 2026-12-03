@@ -216,7 +216,7 @@ class BitSet(MutableSet, Hashable):
         self._set.update(valset)
 
     def bin(self):
-        """Return binary represenation"""
+        """Return binary representation"""
         return bin(int(self))
 
     @staticmethod
@@ -250,7 +250,7 @@ class BitSet(MutableSet, Hashable):
     def discard(self, value):
         """Breakdown value to powers of 2, remove common elements"""
         valset = self.breakdown(value)
-        self._set = self._set - valset
+        self._set: set = self._set - valset
 
     def remove(self, value):
         """Breakdown value to powers of 2 and remove
@@ -262,8 +262,7 @@ class BitSet(MutableSet, Hashable):
         if valset not in self:
             missing = valset - self.intersection(valset)
             raise KeyError(
-                f"{value} interpreted as {valset}, "
-                f"KeyError: {missing} not in {self}"
+                f"{value} interpreted as {valset}, KeyError: {missing} not in {self}"
             )
         else:
             self._set = self._set - valset

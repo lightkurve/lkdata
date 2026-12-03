@@ -1,5 +1,9 @@
-def test_module_imports():
-    """
-    Test that modules can be imported as expected in the new structure.
-    """
-    import lkdata  # noqa: F401
+from __future__ import annotations
+
+import importlib.metadata
+
+import lkdata as m
+
+
+def test_version() -> None:
+    assert importlib.metadata.version("lkdata") == m.__version__

@@ -205,7 +205,7 @@ def test_downsample():
     """Test downsampling methods."""
     # Time downsample
     assert (df.downsample(2).dropna() == 2).all(axis=None)
-    # Uncetainty adds in quadrature
+    # Uncertainty adds in quadrature
     assert (
         df.downsample(4).uncertainty.array[
             ~np.isnan(df.downsample(4).uncertainty.array)
