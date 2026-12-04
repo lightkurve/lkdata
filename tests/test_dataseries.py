@@ -85,7 +85,7 @@ def test_repr_html(data, time, ds):
     """_repr_html_ should return None (it uses print) without raising."""
     # The method prints to stdout and returns None
     result = ds._repr_html_()
-    assert result is None
+    assert "DataSeries (100,)" in result
 
 
 def test_stats_post_process_uncertainty(data, time):
