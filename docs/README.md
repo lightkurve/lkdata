@@ -17,21 +17,21 @@ project's documentation.
 ## Setting Up Your Environment
 
 Before working on the documentation, ensure you have the necessary tools and
-dependencies installed. We use [Poetry](https://python-poetry.org/docs/) for
-dependency management.
+dependencies installed. We use [uv](https://docs.astral.sh/uv/) for dependency
+management.
 
 1. Install dependencies:
 
    ```bash
-   poetry install
+   uv sync
    ```
 
 2. Use the `Makefile` to run commands such as `make html` and `make serve` (see
    below).
 
-3. If you are using your own commands, make sure to use `poetry run` before each
+3. If you are using your own commands, make sure to use `uv run` before each
    command to use the poetry environment. For example, if you wanted to run
-   `Python`, you'd use `poetry run python`.
+   `Python`, you'd use `uv run python`.
 
 ## Compiling the Documentation
 

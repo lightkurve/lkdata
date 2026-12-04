@@ -9,6 +9,7 @@ Coding and documentation standards
 Lightkurve adopts AstroPy's coding guidelines and standards,
 as documented in `AstroPy's Development Documentation <http://docs.astropy.org/en/stable/index.html#developer-documentation>`_.
 
+See also :doc:`../README`
 
 Building documentation
 ----------------------
