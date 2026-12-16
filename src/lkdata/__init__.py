@@ -1,9 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2026 TESS Science Support Center. All rights reserved.
-
-lkdata: Data classes for the lk3 ecosystem
-"""
+"""lkdata: Data classes for the lk3 ecosystem"""
 
 from __future__ import absolute_import, annotations
 from ._version import version as __version__
