@@ -6,7 +6,7 @@
 
 .. toctree::
     :maxdepth: 1
-    :titlesonly:
+    :hidden:
 
     What's new? <whatsnew/index.rst>
     API Reference <reference/index>

@@ -7,6 +7,7 @@ Classes of lkdata
    dataseries
    seriescollection
    datacube
+   dataset
 
 .. toctree::
    :hidden:
@@ -14,3 +15,4 @@ Classes of lkdata
    Series <dataseries.rst>
    Series Collections <seriescollection.rst>
    Cubes <datacube.rst>
+   DataSet <dataset.rst>
