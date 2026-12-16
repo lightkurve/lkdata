@@ -117,10 +117,10 @@ class Cube(
 
     def __init__(
         self,
-        data: ArrayLike,
-        time_indices: Optional[Union[Dict, List]] = None,
-        row_indices: Optional[Union[Dict, List]] = None,
-        col_indices: Optional[Union[Dict, List]] = None,
+        data: ArrayLike | None,
+        time_indices: Dict | ArrayLike | None = None,
+        row_indices: Dict | ArrayLike | None = None,
+        col_indices: Dict | ArrayLike | None = None,
         **kwargs,
     ):
         # Pandas DataFrame kwargs
@@ -128,9 +128,10 @@ class Cube(
         dtype = kwargs.pop("dtype", None)
         # Reserved names
         kwargs.pop("ntime", None)
+        self._nrow = kwargs.pop("nrow", 0)
+        self._ncol = kwargs.pop("ncol", 0)
+        data = self._make_data_2d(data)
         ntime = np.array(data).shape[0]
-        self._nrow = kwargs.pop("nrow", None)
-        self._ncol = kwargs.pop("ncol", None)
         columns = kwargs.pop("columns", None)
         index = kwargs.pop("index", None)
         if index is not None and not isinstance(index, pd.Index):
@@ -141,7 +142,7 @@ class Cube(
             self.user_keywords.append(key)  # for building new products
             self._metadata.append(key)  # for adding attrs to pandas DataFrame subclass
             setattr(self, key, val)
-        data = self._preprocess_data(data)
+
         index = self.parse_index(index, time_indices, ntime)
         self._row_names, self._col_names = [], []
         columns, self._nrow, self._ncol = self.parse_columns(
@@ -394,7 +395,15 @@ class Cube(
             return (time, int(series_index[0]))
         return (time, series_index)
 
-    def _preprocess_data(self, data: ArrayLike):
+    def _make_data_2d(self, data: ArrayLike | None) -> ArrayLike:
+        """Coerce data into 2D for pandas DataFrame
+
+        If already 2d, checks that `nrow` and `ncol` are set. Otherwise,
+        if 3D, sets `nrow` and `ncol` from the data (overwrites user given
+        values if there's a mismatch).
+        """
+        if data is None:
+            return np.empty((0, 0))
         data = np.array(data)
         log.info("data.ndim = %s, data.shape= %s", data.ndim, data.shape)
         if data.ndim == 2:
@@ -417,7 +426,7 @@ class Cube(
 
     def _repr_html_(self):
         if self.ntime == 0:
-            return repr(self)
+            return repr(self) + " [empty]"
 
         if hasattr(self, "_styler"):
             out0 = self.styler
@@ -869,7 +878,7 @@ class DataCube(
 
     def __init__(
         self,
-        data: ArrayLike,
+        data: ArrayLike | None = None,
         uncertainty: Optional[Union[List, np.ndarray]] = None,
         time_indices: Optional[Union[Dict, List, None]] = None,
         row_indices: Optional[Union[Dict, List]] = None,
@@ -958,10 +967,10 @@ class BoolCube(
 
     def __init__(
         self,
-        data: Union[List, np.ndarray],
-        time_indices: Union[Dict, List, None] = None,
-        row_indices: Union[Dict, List, None] = None,
-        col_indices: Union[Dict, List, None] = None,
+        data: ArrayLike | None = None,
+        time_indices: Dict | ArrayLike | None = None,
+        row_indices: Dict | ArrayLike | None = None,
+        col_indices: Dict | ArrayLike | None = None,
         **kwargs,
     ):
         # For pandas DataFrames subclasses, new properties must
@@ -1036,10 +1045,10 @@ class BitwiseCube(BitwiseMixin, Cube):  # ty: ignore[incompatible-method-overrid
 
     def __init__(
         self,
-        data: Union[List, np.ndarray],
-        time_indices: Optional[Union[Dict, List]] = None,
-        row_indices: Optional[Union[Dict, List]] = None,
-        col_indices: Optional[Union[Dict, List]] = None,
+        data: ArrayLike | None = None,
+        time_indices: Dict | ArrayLike | None = None,
+        row_indices: Dict | ArrayLike | None = None,
+        col_indices: Dict | ArrayLike | None = None,
         code_dict: Optional[Dict] = None,
         display_as: str = "int",
         **kwargs,
@@ -1070,7 +1079,8 @@ class BitwiseCube(BitwiseMixin, Cube):  # ty: ignore[incompatible-method-overrid
         """
         # For pandas DataFrames subclasses, new properties must
         # be included in the _metadata list
-        data = BitwiseMixin._set_data_type_to_bitset(data)
+        if data is not None:
+            data = BitwiseMixin._set_data_type_to_bitset(data)
         self._metadata: List[str] = []
         kwargs.pop("dtype", None)
         if code_dict is None:
@@ -1096,6 +1106,7 @@ class BitwiseCube(BitwiseMixin, Cube):  # ty: ignore[incompatible-method-overrid
         if value.lower() not in allowed:
             raise AttributeError(f"Display must be one of {allowed}.")
         self._values_display = value.lower()
-        df = self.get_single_frame(0)
-        label = self.make_cadence_label(0)
-        self.styler = self.stylize_frame(df, label=label, cmap="gray")
+        if len(self) > 0:
+            df = self.get_single_frame(0)
+            label = self.make_cadence_label(0)
+            self.styler = self.stylize_frame(df, label=label, cmap="gray")
