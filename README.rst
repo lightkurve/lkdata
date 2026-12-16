@@ -1,7 +1,7 @@
 lkdata
 ======
 
-|Installation| |ruff| |Tests| |Coverage| |Coverage badge|
+|CI| |Coverage| |Coverage badge| |Documentation| |pypi|
 
 The ``lkdata`` module is intended as a general purpose data access layer for
 lightkurve modules in a pandas based format. It provides a high level interface to the
@@ -16,8 +16,7 @@ The easiest way:
 ::
 
    git clone https://github.com/lightkurve/lkdata.git
-   pip install poetry --upgrade
-   make install
+   pip install .
 
 What’s all this, then?
 ----------------------
@@ -101,25 +100,15 @@ bundle a group of DataSeries that each represent a single source of flux
 simultaneously cutout a time range of interest. We will see more
 applications for DataCubes in the examples throughout this notebook.
 
-Lightkurve; now more easy to develop
-------------------------------------
 
-Developing for lightkurve now includes some new features:
 
-- pre-commit hooks. This is going to stop anyone from committing anything
-  to their branch that breaks our standards. That means linted,
-  formatted code, well written markdown files, checking with mypy etc.
-  This means it’s going to be harder (but not impossible) for you to
-  open a PR against lightkurve that doesn’t have these things fixed.
-  This is much more strict than V2.
-
-.. |Installation| image:: https://github.com/lightkurve/lkdata/actions/workflows/install.yml/badge.svg?event=push
-   :target: https://github.com/lightkurve/lkdata/actions/workflows/install.yml
-.. |ruff| image:: https://github.com/lightkurve/lkdata/actions/workflows/check.yml/badge.svg?event=push
-   :target: https://github.com/lightkurve/lkdata/workflows/check.yml
-.. |Tests| image:: https://github.com/lightkurve/lkdata/actions/workflows/test.yml/badge.svg?branch=main&event=push
-   :target: https://github.com/lightkurve/lkdata/actions/workflows/test.yml
+.. |CI| image:: https://github.com/lightkurve/lkdata/actions/workflows/ci.yml/badge.svg?event=push
+   :target: https://github.com/lightkurve/lkdata/actions/workflows/ci.yml
 .. |Coverage| image:: https://github.com/lightkurve/lkdata/actions/workflows/coverage.yml/badge.svg?event=push
-   :target: https://github.com/lightkurve/lkdata/workflows/coverage.yml
+   :target: https://github.com/lightkurve/lkdata/actions/workflows/coverage.yml
 .. |Coverage badge| image:: https://github.com/lightkurve/lkdata/raw/python-coverage-comment-action-data/badge.svg
    :target: https://github.com/lightkurve/lkdata/tree/python-coverage-comment-action-data
+.. |Documentation| image:: https://github.com/lightkurve/lkdata/actions/workflows/documentation.yml/badge.svg?branch=main&event=push
+   :target: https://github.com/lightkurve/lkdata/actions/workflows/documentation.yml
+.. |pypi| image:: https://img.shields.io/pypi/pyversions/lkdata
+   :target: https://pypi.org/project/lkdata/
