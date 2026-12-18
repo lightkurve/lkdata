@@ -11,23 +11,33 @@ on:
 permissions:
   contents: write
 
-
 jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-python@v7
       - uses: actions/checkout@v7
-      - name: Install dependencies
-        run: |
-          pip install poetry
-          poetry install --with dev
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
+
+      - uses: astral-sh/setup-uv@v9.0.0
+
+      - name: Install package
+        run: uv sync
+
       - name: Sphinx build
         run: |
-          poetry run sphinx-build docs _build
+          uv run sphinx-build docs _build
+
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if:
+          ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         with:
           publish_branch: gh-pages
           github_token: ${{ secrets.GITHUB_TOKEN }}

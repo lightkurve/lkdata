@@ -4,7 +4,7 @@
 Reporting issues and proposing changes
 ======================================
 
-The lkdata module is developed on its own `GitHub repository <https://github.com/lightkurve/lkdata>`
+The lkdata module is developed on its own ``GitHub repository <https://github.com/lightkurve/lkdata>``
 
 If you encounter a problem with lkdata, we encourage you to
 `open an issue on the GitHub repository <https://github.com/lightkurve/lkdata/issues>`_.
@@ -25,7 +25,7 @@ Once you are ready to propose the changes, please go ahead and open a pull reque
 If in doubt on how to open a pull request, we recommend Astropy's
 "`How to make a code contribution <http://docs.astropy.org/en/stable/development/workflow/development_workflow.html>`_" tutorial.
 
-After you follow steps 1 through 4 from our `install instructions <development>`_, you can take the following steps to open a pull request to any `Lightkurve` module.
+After you follow steps 1 through 4 from our `install instructions <development>`_, you can take the following steps to open a pull request to any ``Lightkurve`` module.
 
 
 Create a new branch
@@ -71,6 +71,6 @@ Finally, send the changes to the fork of the Lightkurve module that resides in y
 
     $ git push origin name-of-your-branch
 
-Head to `https://github.com/lightkurve/lkdata <https://github.com/lightkurve/lkdata>`_ after issuing the `git push`
+Head to `https://github.com/lightkurve/lkdata <https://github.com/lightkurve/lkdata>`_ after issuing the ``git push``
 command above. You should automatically see a button that says "Compare and open a pull request".
 Click the button and submit your pull request!

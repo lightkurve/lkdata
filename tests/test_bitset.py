@@ -1,4 +1,5 @@
 """Tests for lk bitset"""
+
 import pytest
 from lkdata.utils.bitset import BitSet
 
