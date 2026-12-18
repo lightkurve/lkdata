@@ -82,10 +82,10 @@ def test_getitem_int_with_uncertainty_returns_tuple(data, time):
 
 
 def test_repr_html(data, time, ds):
-    """_repr_html_ should return None (it uses print) without raising."""
+    """_repr_html_ should return a basic representation of the data"""
     # The method prints to stdout and returns None
     result = ds._repr_html_()
-    assert result is None
+    assert ("DataSeries (100,)" in result) and ("Length: 100, dtype: float64" in result)
 
 
 def test_stats_post_process_uncertainty(data, time):

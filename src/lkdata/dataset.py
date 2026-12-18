@@ -277,7 +277,7 @@ class ProductBundle(dict, DataProcessorMixin):
     _seriescollection: Type[SeriesCollection] = SeriesCollection
     _series: Type[Series] = Series
 
-    _index: Union[pd.MultiIndex, None] = None
+    _index: Union[pd.Index, None] = None
     _ntime: Union[int, None] = None
 
     def __init__(
@@ -395,7 +395,9 @@ class ProductBundle(dict, DataProcessorMixin):
 
     @index.setter
     def index(self, val):
-        assert isinstance(val, pd.MultiIndex)
+        assert isinstance(val, pd.Index), (
+            f"Index must be a pandas Index, found {type(val)}"
+        )
         self._index = val
 
     @property
@@ -815,7 +817,7 @@ class DataSet:
         all_kwargs.update(**kwargs)
         return self.__class__(newdata, newbools, newbits, **all_kwargs)
 
-    def _combine_indices(self, index) -> pd.MultiIndex:
+    def _combine_indices(self, index: pd.Index | None) -> pd.Index:
         """Combine indices of contents into a single MultiIndex."""
 
         def combine(working_index, check_index, suffix=""):
@@ -854,6 +856,8 @@ class DataSet:
         working_index = combine(working_index, self.data_products.index, "_data")
         working_index = combine(working_index, self.bool_products.index, "_bool")
         working_index = combine(working_index, self.bitwise_products.index, "_bitwise")
+        if working_index is None:
+            working_index = pd.Index([])
         self.data_products.index = working_index
         self.bool_products.index = working_index
         self.bitwise_products.index = working_index

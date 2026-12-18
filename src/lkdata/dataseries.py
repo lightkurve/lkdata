@@ -2,9 +2,10 @@
 
 import logging
 from abc import ABC
-from typing import Dict, Iterable, List, Union, Any
+from typing import Dict, Iterable, List
 
 import numpy as np
+from numpy.typing import ArrayLike
 import pandas as pd
 
 from .mixins import (
@@ -31,8 +32,8 @@ class Series(
 
     def __init__(
         self,
-        data: Union[Iterable[Any], Dict],
-        time_indices: Union[Dict, List, None] = None,
+        data: ArrayLike | None = None,
+        time_indices: Dict | ArrayLike | None = None,
         **kwargs,
     ):
         time_indices = time_indices or {}
@@ -42,7 +43,9 @@ class Series(
         copy = kwargs.pop("copy", None)
         dtype = kwargs.pop("dtype", None)
         name = kwargs.pop("name", None)
-        if not isinstance(data, dict) and not hasattr(data, "unit"):
+        if data is None:
+            data = np.empty((0))
+        elif not isinstance(data, dict) and not hasattr(data, "unit"):
             data = np.array(data)
         pdseries = pd.Series(data)
         index = kwargs.pop("index", None)
@@ -198,10 +201,10 @@ class DataSeries(StatsMixin, Series):
 
     def __init__(
         self,
-        data: Iterable[Any],
-        uncertainty: Union[Iterable[Any], None] = None,
-        index: Union[Iterable[Any], pd.MultiIndex, None] = None,
-        dtype: Union[str, np.dtype, None] = None,
+        data: ArrayLike | None = None,
+        uncertainty: ArrayLike | None = None,
+        index: ArrayLike | pd.MultiIndex | None = None,
+        dtype: str | np.dtype | None = None,
         **kwargs,
     ):
         self.units = getattr(data, "unit", kwargs.pop("units", ""))
@@ -224,9 +227,9 @@ class DataSeries(StatsMixin, Series):
     def _repr_html_(self):
         if hasattr(self.values, "unit"):
             # UnitConversionError from astropy.units if values are Quantity objects
-            print(repr(self) + "\n" + super().astype(str).__repr__())
+            return f"""<pre>{repr(self)}\n{super().astype(str).__repr__()}</pre>"""
         else:
-            print(repr(self) + "\n" + super().__repr__())
+            return f"""<pre>{repr(self)}\n{super().__repr__()}</pre>"""
 
 
 class BoolSeries(
@@ -237,7 +240,12 @@ class BoolSeries(
     pandas.Series-like object for bool datatypes with lightkurve functions.
     """
 
-    def __init__(self, data, index=None, **kwargs):
+    def __init__(
+        self,
+        data: ArrayLike | None = None,
+        index: ArrayLike | pd.Index | None = None,
+        **kwargs,
+    ):
         self._metadata: List[str] = []
         kwargs.pop("dtype", None)
         super().__init__(
@@ -253,7 +261,7 @@ class BoolSeries(
         return f"⚫️⚪️ BoolSeries {self.shape}"
 
     def _repr_html_(self):
-        print(repr(self) + "/n" + super().__repr__())
+        return f"""<pre>{repr(self)}\n{super().__repr__()}</pre>"""
 
 
 class BitwiseSeries(BitwiseMixin, Series):
@@ -283,15 +291,16 @@ class BitwiseSeries(BitwiseMixin, Series):
 
     def __init__(
         self,
-        data: Iterable[Union[Iterable[int], int]],
-        code_dict: Union[Dict, None] = None,
+        data: Iterable[Iterable[int] | int] | None = None,
+        code_dict: dict[int, str] | None = None,
         display_as: str = "int",
-        index=None,
+        index: ArrayLike | pd.Index | None = None,
         **kwargs,
     ):
         # For pandas DataFrames subclasses, new properties must
         # be included in the _metadata list
-        data = BitwiseMixin._set_data_type_to_bitset(data)
+        if data is not None:
+            data = BitwiseMixin._set_data_type_to_bitset(data)
         self._metadata: List[str] = []
         kwargs.pop("dtype", None)
         if code_dict is None:

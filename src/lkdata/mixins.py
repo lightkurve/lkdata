@@ -727,8 +727,8 @@ class IndexProcessorMixin:
         ):
             return (
                 pd.MultiIndex.from_arrays([range(nseries)], names=["series"]),
-                None,
-                None,
+                0,
+                0,
             )
 
         row_indices, col_indices = self.parse_pos_indices(
