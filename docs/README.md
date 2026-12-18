@@ -30,7 +30,7 @@ management.
    below).
 
 3. If you are using your own commands, make sure to use `uv run` before each
-   command to use the poetry environment. For example, if you wanted to run
+   command to use the uv environment. For example, if you wanted to run
    `Python`, you'd use `uv run python`.
 
 ## Compiling the Documentation
