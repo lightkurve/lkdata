@@ -24,6 +24,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set CI environment variable
+        run: echo "CI=true" >> $GITHUB_ENV
+
       - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
